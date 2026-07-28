@@ -50,7 +50,7 @@ const state = {
   paused: false,
   muted: false,
   time: 0,
-  score: 0,
+  score: Number(localStorage.getItem("lunar-launch-score") || 0),
   best: Number(localStorage.getItem("lunar-launch-best") || 0),
   y: 2.5,
   vy: 8.1,
@@ -63,6 +63,7 @@ const state = {
   multiplier: 1,
   currentTrick: null,
   trickElapsed: 0,
+  coupledTwist: false,
   queue: [],
   crashed: false,
   crashElapsed: 0,
@@ -72,12 +73,14 @@ const state = {
 };
 
 const trickDefs = {
-  a: { name: "FRONT FLIP", short: "FRONT FLIP", points: 250, duration: 0.82, axis: "x", turns: -1, unlock: 0, pose: "tuck" },
-  s: { name: "BACK FLIP", short: "BACK FLIP", points: 300, duration: 0.9, axis: "x", turns: 1, unlock: 0, pose: "layout" },
+  a: { name: "FRONT FLIP", short: "FRONT FLIP", points: 250, duration: 0.82, axis: "x", turns: 1, unlock: 0, pose: "tuck" },
+  s: { name: "BACK FLIP", short: "BACK FLIP", points: 300, duration: 0.9, axis: "x", turns: -1, unlock: 0, pose: "layout" },
   d: { name: "LUNAR TWIST", short: "360 TWIST", points: 450, duration: 0.72, axis: "y", turns: 1, unlock: 900, pose: "twist" },
   f: { name: "ORBITAL PIKE", short: "ORBITAL PIKE", points: 650, duration: 1.02, axis: "x", turns: -1, unlock: 2400, pose: "pike" },
   g: { name: "MOONWALK 720", short: "MOONWALK 720", points: 1000, duration: 1.25, axis: "combo", turns: 2, unlock: 5000, pose: "moonwalk" },
 };
+
+const flipKeys = new Set(["a", "s", "f"]);
 
 const mats = {
   white: new THREE.MeshStandardMaterial({ color: 0xe8edf0, roughness: 0.48, metalness: 0.08 }),
@@ -631,6 +634,16 @@ function inputTrick(key) {
     return;
   }
   if (state.currentTrick) {
+    const currentKey = state.currentTrick;
+    const isCorkscrewInput =
+      (flipKeys.has(currentKey) && key === "d") ||
+      (currentKey === "d" && flipKeys.has(key));
+
+    if (isCorkscrewInput) {
+      coupleTwist(currentKey === "d" ? key : currentKey);
+      return;
+    }
+
     if (state.queue.length < 2 && !state.queue.includes(key)) {
       state.queue.push(key);
       cardFor(key).classList.add("active");
@@ -643,9 +656,31 @@ function inputTrick(key) {
   startTrick(key);
 }
 
+function coupleTwist(flipKey) {
+  if (state.coupledTwist) return;
+
+  const wasTwisting = state.currentTrick === "d";
+  if (wasTwisting) {
+    state.currentTrick = flipKey;
+    cardFor(flipKey).classList.add("active");
+  } else {
+    cardFor("d").classList.add("active");
+  }
+
+  state.coupledTwist = true;
+  state.trickElapsed = Math.min(state.trickElapsed, 0.1);
+  ui.flightTitle.textContent = `${trickDefs[flipKey].name} + TWIST`;
+  ui.flightHint.textContent = "CORKSCREW ROTATION LOCKED";
+  ui.flightDot.style.background = "var(--acid)";
+  toast("CORKSCREW!", `${trickDefs[flipKey].short} + 360 TWIST`);
+  tone(470, 0.1, "triangle", 0.03);
+  tone(710, 0.14, "triangle", 0.025, 0.08);
+}
+
 function startTrick(key) {
   state.currentTrick = key;
   state.trickElapsed = 0;
+  state.coupledTwist = false;
   const trick = trickDefs[key];
   const card = cardFor(key);
   card.classList.add("active");
@@ -658,12 +693,20 @@ function startTrick(key) {
 function finishTrick() {
   const key = state.currentTrick;
   const trick = trickDefs[key];
+  const corkscrew = state.coupledTwist && flipKeys.has(key);
+  const trickCount = corkscrew ? 2 : 1;
+  const basePoints = trick.points + (corkscrew ? trickDefs.d.points : 0);
+  const trickName = corkscrew ? `${trick.short} + TWIST` : trick.short;
   cardFor(key).classList.remove("active");
   cardFor(key).style.removeProperty("--progress");
-  state.completedThisBounce += 1;
-  state.combo += 1;
+  if (corkscrew) {
+    cardFor("d").classList.remove("active");
+    cardFor("d").style.removeProperty("--progress");
+  }
+  state.completedThisBounce += trickCount;
+  state.combo += trickCount;
   state.multiplier = Math.min(3, 1 + Math.floor((state.combo - 1) / 2) * 0.25);
-  const earned = Math.round(trick.points * state.multiplier * (1 + (state.completedThisBounce - 1) * 0.15));
+  const earned = Math.round(basePoints * state.multiplier * (1 + (state.completedThisBounce - trickCount) * 0.15));
   state.runScore += earned;
   ui.runScore.textContent = `+${state.runScore}`;
   ui.runLabel.textContent = `${state.completedThisBounce} TRICK${state.completedThisBounce === 1 ? "" : "S"} // UNBANKED`;
@@ -671,10 +714,11 @@ function finishTrick() {
   void ui.runPanel.offsetWidth;
   ui.runPanel.classList.add("hot");
   ui.multiplier.textContent = `×${state.multiplier.toFixed(2).replace(/0$/, "")}`;
-  toast(trick.short, `+${earned} // ${state.completedThisBounce} TRICK CHAIN`);
+  toast(trickName, `+${earned} // ${state.completedThisBounce} TRICK CHAIN`);
   tone(590 + state.completedThisBounce * 80, 0.11, "sine", 0.025);
   state.currentTrick = null;
   state.trickElapsed = 0;
+  state.coupledTwist = false;
   player.orientation.rotation.set(0, 0, 0);
 
   if (state.queue.length) {
@@ -694,6 +738,7 @@ function land() {
   const failed = Boolean(state.currentTrick || state.queue.length);
   if (failed) {
     const trick = state.currentTrick ? trickDefs[state.currentTrick] : trickDefs[state.queue[0]];
+    const failedName = state.coupledTwist ? `${trick?.name || "FLIP"} + TWIST` : trick?.name || "TRICK";
     state.crashed = true;
     state.crashElapsed = 0;
     state.crashSide = state.currentTrick === "s" ? -1 : 1;
@@ -707,7 +752,7 @@ function land() {
       c.classList.remove("active");
       c.style.removeProperty("--progress");
     });
-    toast("ROUGH LANDING", `${trick?.name || "TRICK"} NOT COMPLETED`, true);
+    toast("ROUGH LANDING", `${failedName} NOT COMPLETED`, true);
     ui.runScore.textContent = "+0";
     ui.runLabel.textContent = "RUN LOST // RECOVER";
     ui.multiplier.textContent = "×1.0";
@@ -716,6 +761,7 @@ function land() {
     ui.flightDot.style.background = "#ff4b3e";
     soundBounce(false);
     state.currentTrick = null;
+    state.coupledTwist = false;
   } else {
     const hadTricks = state.runScore > 0;
     if (hadTricks) {
@@ -723,6 +769,7 @@ function land() {
       const bank = state.runScore + landingBonus;
       state.score += bank;
       state.best = Math.max(state.best, state.score);
+      localStorage.setItem("lunar-launch-score", String(state.score));
       localStorage.setItem("lunar-launch-best", String(state.best));
       toast("STUCK IT!", `+${bank} BANKED // LANDING +${landingBonus}`);
       soundLand();
@@ -769,10 +816,15 @@ function updatePhysics(dt) {
   if (state.currentTrick) {
     const trick = trickDefs[state.currentTrick];
     state.trickElapsed += dt;
-    const progress = Math.min(1, state.trickElapsed / trick.duration);
+    const activeDuration = state.coupledTwist ? Math.max(trick.duration, trickDefs.d.duration) + 0.08 : trick.duration;
+    const progress = Math.min(1, state.trickElapsed / activeDuration);
     cardFor(state.currentTrick).style.setProperty("--progress", `${progress * 100}%`);
+    if (state.coupledTwist) cardFor("d").style.setProperty("--progress", `${progress * 100}%`);
     if (trick.axis === "x") {
       player.orientation.rotation.x = trick.turns * Math.PI * 2 * easeInOut(progress);
+      if (state.coupledTwist) {
+        player.orientation.rotation.y = Math.PI * 2 * easeInOut(progress);
+      }
     } else if (trick.axis === "y") {
       player.orientation.rotation.y = trick.turns * Math.PI * 2 * easeInOut(progress);
     } else {
@@ -782,6 +834,12 @@ function updatePhysics(dt) {
     }
     resetPose();
     setTrickPose(trick.pose, progress);
+    if (state.coupledTwist) {
+      const corkscrewPose = Math.sin(progress * Math.PI);
+      player.headPivot.rotation.y = Math.sin(progress * Math.PI * 2) * 0.35;
+      player.leftArm.elbow.rotation.z -= corkscrewPose * 0.7;
+      player.rightArm.elbow.rotation.z += corkscrewPose * 0.7;
+    }
     if (progress >= 1) finishTrick();
   } else if (!state.crashed) {
     resetPose();
