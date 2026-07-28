@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Lunar Launch — chain trampoline tricks in low lunar gravity."
+    />
+    <title>Lunar Launch</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <main id="game">
+      <canvas id="world" aria-label="3D lunar trampoline game"></canvas>
+
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Lunar Launch home">
+          <span class="brand-mark">L</span>
+          <span>
+            <strong>LUNAR</strong>
+            <small>LAUNCH</small>
+          </span>
+        </a>
+        <div class="mission-label">
+          <span class="pulse"></span>
+          TRANQUILITY BASE // SECTOR 07
+        </div>
+        <button class="icon-button" id="soundButton" aria-label="Toggle sound">
+          <span class="sound-on">◖))</span>
+          <span class="sound-off">◖×</span>
+        </button>
+      </header>
+
+      <section class="score-panel glass">
+        <div class="eyebrow">MISSION SCORE</div>
+        <div class="score-row">
+          <strong id="score">000000</strong>
+          <span id="multiplier">×1.0</span>
+        </div>
+        <div class="score-rule"></div>
+        <div class="best-row">
+          <span>PERSONAL BEST</span>
+          <b id="best">000000</b>
+        </div>
+      </section>
+
+      <section class="altimeter glass">
+        <div class="alt-track">
+          <div class="alt-fill" id="altFill"></div>
+          <span class="alt-tick t1"></span>
+          <span class="alt-tick t2"></span>
+          <span class="alt-tick t3"></span>
+        </div>
+        <div>
+          <span class="eyebrow">ALTITUDE</span>
+          <strong><span id="altitude">0.0</span><small>M</small></strong>
+        </div>
+      </section>
+
+      <section class="run-panel" id="runPanel">
+        <span class="eyebrow">CURRENT RUN</span>
+        <strong id="runScore">+0</strong>
+        <span id="runLabel">READY</span>
+      </section>
+
+      <aside class="trick-deck">
+        <div class="deck-title">
+          <span>TRICK SYSTEMS</span>
+          <small id="unlockCount">2 / 5 ONLINE</small>
+        </div>
+        <button class="trick-card ready" data-key="a">
+          <kbd>A</kbd>
+          <span><strong>FRONT FLIP</strong><small>+250</small></span>
+          <i></i>
+        </button>
+        <button class="trick-card ready" data-key="s">
+          <kbd>S</kbd>
+          <span><strong>BACK FLIP</strong><small>+300</small></span>
+          <i></i>
+        </button>
+        <button class="trick-card locked" data-key="d" data-unlock="900">
+          <kbd>D</kbd>
+          <span><strong>LUNAR TWIST</strong><small>900 PTS</small></span>
+          <i class="lock">◆</i>
+        </button>
+        <button class="trick-card locked" data-key="f" data-unlock="2400">
+          <kbd>F</kbd>
+          <span><strong>ORBITAL PIKE</strong><small>2,400 PTS</small></span>
+          <i class="lock">◆</i>
+        </button>
+        <button class="trick-card locked" data-key="g" data-unlock="5000">
+          <kbd>G</kbd>
+          <span><strong>MOONWALK 720</strong><small>5,000 PTS</small></span>
+          <i class="lock">◆</i>
+        </button>
+        <p>Queue tricks mid-air. Land upright to bank the run.</p>
+      </aside>
+
+      <div class="flight-status" id="flightStatus">
+        <span id="flightDot"></span>
+        <strong id="flightTitle">SYSTEMS READY</strong>
+        <small id="flightHint">WAIT FOR LIFTOFF</small>
+      </div>
+
+      <div class="toast-stack" id="toasts" aria-live="polite"></div>
+
+      <section class="start-screen" id="startScreen">
+        <div class="start-vignette"></div>
+        <div class="start-copy">
+          <div class="pretitle"><span></span> LOW-G TRAMPOLINE PROGRAM</div>
+          <h1>LUNAR<br /><em>LAUNCH</em></h1>
+          <p>
+            Go huge. Chain tricks. Stick the landing.<br />
+            The moon is your playground.
+          </p>
+          <button id="launchButton">
+            <span>BEGIN MISSION</span>
+            <kbd>SPACE</kbd>
+          </button>
+          <small class="start-tip">HEADPHONES RECOMMENDED · KEYBOARD REQUIRED</small>
+        </div>
+        <div class="mission-brief glass">
+          <div><span>01</span><p>BOUNCE<br /><b>AUTOMATIC</b></p></div>
+          <div><span>02</span><p>TRICKS<br /><b>A S D F G</b></p></div>
+          <div><span>03</span><p>PAUSE<br /><b>P / ESC</b></p></div>
+        </div>
+      </section>
+
+      <section class="pause-screen" id="pauseScreen">
+        <span class="eyebrow">MISSION PAUSED</span>
+        <h2>TAKE A BREATH,<br />CADET.</h2>
+        <button id="resumeButton">RESUME <kbd>P</kbd></button>
+      </section>
+
+      <div class="scanlines"></div>
+      <div class="corner corner-tl"></div>
+      <div class="corner corner-br"></div>
+    </main>
+    <script type="module" src="/src/game.js"></script>
+  </body>
+</html>
