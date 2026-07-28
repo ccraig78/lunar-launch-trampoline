@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "node scripts/clean.mjs && vite build && node scripts/prepare-sites.mjs",
+    "build": "node scripts/clean.mjs && vite build",
+    "build:sites": "npm run build && node scripts/prepare-sites.mjs",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
